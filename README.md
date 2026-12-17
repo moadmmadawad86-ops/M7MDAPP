@@ -40,6 +40,8 @@
    - **الفحص** تحت الصورة يقول لك قبل التحويل: هل المقاس قريب من سيارة اللعبة (صدامها هو اللي يبقى، ويرسم حدوده بخط منقط إذا ما طابق)، هل عجلاتها تدخل في فتحات الموتر، هل السواق يجي في مكانه، وش القطع اللي تبقى مسكّرة (تطلع حمرا في الصورة)، وهل تروح تفاصيل.
 3. **اضغط «حوّل»** (ثواني). تطلع ملفات السيارة (`<السيارة>_hi.zft` وأخواته). وإذا «ركّبها في اللعبة» شغّال يحطها في `mods\carloader` ويحط معها `carloader.dll`. شغّل اللعبة وطلّع السيارة (من منيو مثلاً).
 
+**معاينة ZFT:** اضغط «افتح ملف ZFT» أعلى نافذة المعاينة، أو اسحب ملف `.zft` على البرنامج. تقدر أيضاً فتح ملف `.zft.bin` إذا كان ملف `.json` المرافق موجوداً بجانبه. يعرض البرنامج هندسة السيارة وتقدر تدوّرها بالماوس؛ الخامات والصور الأصلية لا تظهر في هذه المعاينة.
+
 **وش يسوي من نفسه:**
 - يلقى عجلات الموتر ويشيلها، لأن اللعبة تركّب عجلات السيارة نفسها.
 - يعرف وحدة القياس، ويدير الموتر إذا كان على المحور الثاني.
@@ -127,6 +129,8 @@ If Windows shows "Windows protected your PC", click **More info**, then **Run an
      is lost.
 3. **Press convert** (seconds). Out come the car's files (`<car>_hi.zft` and its siblings). With "put it in the game"
    on, they go into `mods\carloader`, along with `carloader.dll`. Start the game and spawn that car (with Menyoo, for example).
+
+**Preview a ZFT:** click "Open ZFT" above the preview, or drop a `.zft` file on the app. You can also open a `.zft.bin` when its companion `.json` is beside it. The viewer shows the car geometry and lets you rotate it with the mouse; original textures and materials are not shown.
 
 What it does by itself: finds the model's wheels and leaves them out (the game puts its own on); works out the units
 and turns the model when it lies along the other axis; keeps the model at its **real size** and moves the game car's

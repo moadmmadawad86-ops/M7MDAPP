@@ -74,7 +74,7 @@ namespace Czft
 
     class App : Form
     {
-        public const string AppVersion = "1.2.0";
+        public const string AppVersion = "1.3.0";
         const string Repo = "Lqpv/Czft";
         const string Name_ = "Czft";
         const float W = 1000, H = 640;
@@ -89,6 +89,8 @@ namespace Czft
 
         // what is on screen
         string model, work, status = "", hover;
+        string zftPath;
+        bool zftViewer;
         string measures = "";
         readonly List<Dictionary<string, object>> cars = new List<Dictionary<string, object>>();
         int selected = -1, scroll;
@@ -132,7 +134,7 @@ namespace Czft
             Application.SetCompatibleTextRenderingDefault(false);
             var app = new App(args.Contains("--updated"));
             string file = args.FirstOrDefault(a => !a.StartsWith("--") && File.Exists(Engine.Long(a)));
-            if (file != null) app.Shown += delegate { app.Open(file); };
+            if (file != null) app.Shown += delegate { app.OpenAny(file); };
             Application.Run(app);
         }
 
@@ -158,7 +160,7 @@ namespace Czft
             DragDrop += delegate(object s, DragEventArgs e)
             {
                 var files = e.Data.GetData(DataFormats.FileDrop) as string[];
-                if (files != null && files.Length > 0 && !busy) Open(files[0]);
+                if (files != null && files.Length > 0 && !busy) OpenAny(files[0]);
             };
 
             status = updated ? string.Format("تحدّث البرنامج إلى v{0}", AppVersion) : Missing() ?? "اسحب ملف الموتر على النافذة، أو اضغط على المربع وتختاره";
@@ -420,6 +422,13 @@ namespace Czft
         void DrawCarList(Graphics g)
         {
             Step(g, 24, 170, "2", "السيارة اللي يركب مكانها");
+            if (zftViewer)
+            {
+                Txt(g, "عارض ملف ZFT ثلاثي الأبعاد", F(15, true), Color.White, M(32, 210, 328, 28), 1);
+                Txt(g, Path.GetFileName(zftPath ?? model), F(12, false), Amber, M(32, 242, 328, 42), 1, false, true);
+                Chip(g, "zftAgain", M(76, 300, 240, 36), "افتح ملف ZFT آخر", false, PickZft);
+                return;
+            }
             Txt(g, find == "" ? "الأخضر أنسب  ·  اكتب للبحث" : "بحث: " + find, F(12, false), find == "" ? A(150, 255, 255, 255) : Amber, M(190, 170, 178, 22), 2, false, false);
             var box = M(24, ListTop, 344, Rows * RowH + 12);
             Fill(g, box, 12, A(185, 16, 15, 24));
@@ -563,6 +572,7 @@ namespace Czft
             var card = M(392, 74, 584, 530);
             Fill(g, card, 16, A(230, 14, 13, 20));
             Border(g, card, 16, A(34, 255, 255, 255));
+            Chip(g, "openZft", M(804, 82, 152, 27), "افتح ملف ZFT", false, PickZft);
             if (model == null) { viewRect = RectangleF.Empty; DrawHero(g, card); return; }
 
             // the picture: the car as it will be, turned with the mouse
@@ -948,9 +958,38 @@ namespace Czft
                 if (f.ShowDialog(this) == DialogResult.OK) Open(f.FileName);
         }
 
+        void PickZft()
+        {
+            using (var f = new OpenFileDialog { Filter = "ملف ZFT|*.zft;*.zft.bin|كل الملفات|*.*", Title = "اختار ملف ZFT للمعاينة" })
+                if (f.ShowDialog(this) == DialogResult.OK) OpenZft(f.FileName);
+        }
+
+        static bool IsZft(string file)
+        {
+            return file.EndsWith(".zft", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".zft.bin", StringComparison.OrdinalIgnoreCase);
+        }
+
+        void OpenAny(string file) { if (IsZft(file)) OpenZft(file); else Open(file); }
+
+        void OpenZft(string file)
+        {
+            if (busy) return;
+            try
+            {
+                Scene next = ZftPreview.Open(file);
+                if (view != null) { view.Dispose(); view = null; }
+                scene = next; model = file; zftPath = file; zftViewer = true; work = null; measures = "ملف ZFT";
+                cars.Clear(); selected = -1; scroll = 0; find = ""; flip = false; lastFile = null;
+                verdict = ""; grade = ""; notes.Clear(); sizeLevel = "good"; viewDirty = true; viewFine = true;
+                Say("معاينة هندسية من ملف ZFT · اسحب الصورة بالماوس للتدوير");
+            }
+            catch (Exception e) { Ask("ما قدرت أفتح ملف ZFT للمعاينة:\r\n" + e.Message, MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        }
+
         void Open(string file)
         {
             if (busy) return;
+            zftViewer = false; zftPath = null;
             string missing = Missing();
             if (missing != null) { Say(missing); Ask(missing); return; }
             model = file;

@@ -360,7 +360,7 @@ namespace Czft
         static readonly Dictionary<string, Color> RoleColour = new Dictionary<string, Color> {
             { "paint", Color.FromArgb(226, 88, 34) }, { "paintdoor", Color.FromArgb(226, 88, 34) }, { "trim", Color.FromArgb(52, 53, 60) },
             { "glass", Color.FromArgb(150, 150, 215, 250) }, { "lens", Color.FromArgb(255, 242, 77) }, { "lightinner", Color.FromArgb(245, 245, 245) }, { "chrome", Color.FromArgb(215, 220, 228) },
-            { "emissive", Color.FromArgb(255, 51, 51) }, { "seats", Color.FromArgb(128, 77, 153) }, { "interior", Color.FromArgb(217, 191, 115) },
+            { "emissive", Color.FromArgb(235, 244, 225, 190) }, { "seats", Color.FromArgb(128, 77, 153) }, { "interior", Color.FromArgb(217, 191, 115) },
             { "doorinner", Color.FromArgb(217, 191, 115) } };
 
         // Two ways to put a model on a game car. The usual one keeps the model's own size and moves the game car's
