@@ -75,7 +75,9 @@ namespace Czft
             bool door = p.Rigid != null;
             if (sh.StartsWith("vehicle_tire")) return "trim";
             if (Has(sh, "vehglass|^glass")) return Has(bone, "light|indicator") || Has(tex, "light") ? "lens" : "glass";
-            if (Has(sh, "lightsemissive|^emissive|emissive_")) return "lightinner";
+            // A GTA emissive shader must land in the game's emissive slot. Putting it in the opaque
+            // light-inner slot made the lamp faces look dark even though their geometry was present.
+            if (Has(sh, "lightsemissive|^emissive|emissive_")) return "emissive";
             if (sh.StartsWith("vehicle_paint") || sh == "vehicle_shuts")
             {
                 double[] c;
@@ -83,6 +85,11 @@ namespace Czft
                 if (textured && m.Textures != null && m.Textures.TryGetValue(p.Texture ?? "", out c) && 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] < 0.22) return "trim";
                 return door ? "paintdoor" : "paint";
             }
+            // Several add-on cars put the clear front-lamp cover on a plain mesh shader rather than
+            // vehicle_vehglass. Keep those faces with the donor's lamp housing so they do not become
+            // generic black trim.
+            if (Has(bone, @"^(headlight|taillight|front_light|rear_light|brakelight|reversinglight|indicator|foglight|extralight)"))
+                return "lightinner";
             if (Has(sh, InteriorShader))
             {
                 if (bone.StartsWith("seat_")) return "seats";

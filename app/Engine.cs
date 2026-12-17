@@ -450,6 +450,7 @@ namespace Czft
                 double ratio = Math.Min(1.0, b / (double)Math.Max(1, load[p.Part]));
                 int before = p.Tris;
                 if (ratio < 0.999) Simplify.Reduce(p, (int)(p.Tris * ratio));
+                Simplify.Clean(p);
                 done += before;
                 if (!quiet && before > 4000) Say(40 + (int)(30.0 * done / all), "أوزع القطع وأخففها");
             }
@@ -739,6 +740,7 @@ namespace Czft
                     {
                         double ratio = Math.Min(1.0, budget[c.Part] * share[lod] * Math.Pow(0.6, tries) / Math.Max(1, load[c.Part]));
                         if (ratio < 0.999) Simplify.Reduce(c, Math.Max(4, (int)(c.Tris * ratio)));
+                        Simplify.Clean(c);
                         if (c.Tris > 0) pieces.Add(c);
                     }
                     flat.Add(new FlatSpec { Targets = new[] { roles["paint"], roles["paintdoor"] }.Distinct().ToArray(), From = roles["paint"], At = new[] { 0, Math.Round(midY, 3), 5 } });

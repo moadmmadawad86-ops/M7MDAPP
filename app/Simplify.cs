@@ -225,6 +225,51 @@ namespace Czft
             p.P = oP.ToArray(); p.N = oN != null ? oN.ToArray() : null; p.T = oT.ToArray();
         }
 
+        // Remove collapsed faces and the long, needle-thin triangles a heavy decimation can leave
+        // across the body. Those faces render as spikes/streaks in game. Coordinates are metres by
+        // the time the car is fitted, so the same threshold works for GTA V and exported models.
+        public static int Clean(Piece p)
+        {
+            if (p.T == null || p.T.Length == 0) return 0;
+            var kept = new List<int>(p.T.Length);
+            int removed = 0;
+            for (int i = 0; i + 2 < p.T.Length; i += 3)
+            {
+                int a = p.T[i], b = p.T[i + 1], c = p.T[i + 2];
+                if (a < 0 || b < 0 || c < 0 || a >= p.Verts || b >= p.Verts || c >= p.Verts || a == b || b == c || a == c)
+                { removed++; continue; }
+                double ux = p.P[b * 3] - p.P[a * 3], uy = p.P[b * 3 + 1] - p.P[a * 3 + 1], uz = p.P[b * 3 + 2] - p.P[a * 3 + 2];
+                double vx = p.P[c * 3] - p.P[a * 3], vy = p.P[c * 3 + 1] - p.P[a * 3 + 1], vz = p.P[c * 3 + 2] - p.P[a * 3 + 2];
+                double cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
+                double twiceArea = Math.Sqrt(cx * cx + cy * cy + cz * cz);
+                double ab = Math.Sqrt(ux * ux + uy * uy + uz * uz);
+                double ac = Math.Sqrt(vx * vx + vy * vy + vz * vz);
+                double wx = p.P[c * 3] - p.P[b * 3], wy = p.P[c * 3 + 1] - p.P[b * 3 + 1], wz = p.P[c * 3 + 2] - p.P[b * 3 + 2];
+                double bc = Math.Sqrt(wx * wx + wy * wy + wz * wz);
+                double longest = Math.Max(ab, Math.Max(ac, bc));
+                double height = longest > 1e-12 ? twiceArea / longest : 0;
+                if (twiceArea < 1e-10 || (longest > 0.8 && height < longest / 15.0))
+                { removed++; continue; }
+                kept.Add(a); kept.Add(b); kept.Add(c);
+            }
+            if (removed == 0) return 0;
+            var remap = new Dictionary<int, int>();
+            var pos = new List<double>(); var norm = p.N != null ? new List<double>() : null;
+            for (int i = 0; i < kept.Count; i++)
+            {
+                int old = kept[i], next;
+                if (!remap.TryGetValue(old, out next))
+                {
+                    next = remap.Count; remap[old] = next;
+                    pos.Add(p.P[old * 3]); pos.Add(p.P[old * 3 + 1]); pos.Add(p.P[old * 3 + 2]);
+                    if (norm != null) { norm.Add(p.N[old * 3]); norm.Add(p.N[old * 3 + 1]); norm.Add(p.N[old * 3 + 2]); }
+                }
+                kept[i] = next;
+            }
+            p.P = pos.ToArray(); p.N = norm != null ? norm.ToArray() : null; p.T = kept.ToArray();
+            return removed;
+        }
+
         static long EdgeKey(int a, int b) { return a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a; }
 
         static void Count(Dictionary<long, int> d, int a, int b)
