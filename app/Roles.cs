@@ -27,6 +27,7 @@ namespace Czft
                                + @"console|gear|shifter|speaker|stitch|vent|cluster|gauge|seatbelt|sunvisor|visor|airbag|glovebox|" + Sep + "mat" + End;
         const string WSeat = @"seat";
         const string WGlass = @"glass|window|windscreen|windshield|" + Sep + "glas" + End;
+        const string WChrome = @"chrome|chromium|nickel|aluminium|aluminum|stainless";
         const string WLight = @"light|lamp|head_?l|tail_?l|indicator|blinker|signal|fog|lens|led" + End + @"|drl";
         const string WLens = @"lens|frost|clear|cover";
         const string WGlow = @"glow|emissive|emit|illum|neon";
@@ -42,6 +43,7 @@ namespace Czft
             string o = objName.ToLowerInvariant(), m = matName.ToLowerInvariant(), both = o + " " + m;
             if (Has(both, WWheel) && !Has(both, "steer")) return "wheel";
             if (Has(both, WPlate)) return "drop";
+            if (Has(both, WChrome)) return "chrome";
             bool isDoor = Has(o, "door") && !Has(o, WSkipDoor);
             if (Has(m, WGlass) || (Has(o, WGlass) && !Has(m, WPaint)))
                 return Has(both, WLight) && !Has(m, "window|windscreen|windshield") ? "lens" : "glass";
@@ -74,10 +76,20 @@ namespace Czft
             if (Has(sh, "licenseplate|badges|decal|blurredrotor|nowater|track")) return "drop";
             bool door = p.Rigid != null;
             if (sh.StartsWith("vehicle_tire")) return "trim";
+            // This GTA V material is the boot's dark inner liner on some add-on cars; the closed
+            // hatch exposes it as black shards when copied onto the outside body slot.
+            if (sh.StartsWith("vehicle_detail") && bone == "boot" && tex == "black") return "drop";
             if (Has(sh, "vehglass|^glass")) return Has(bone, "light|indicator") || Has(tex, "light") ? "lens" : "glass";
             // A GTA emissive shader must land in the game's emissive slot. Putting it in the opaque
             // light-inner slot made the lamp faces look dark even though their geometry was present.
             if (Has(sh, "lightsemissive|^emissive|emissive_")) return "emissive";
+            if (Has(tex, WChrome)) return "chrome";
+            // Some add-on rear lamp covers use a plain mesh shader and an opaque-looking texture
+            // name. The YTD still identifies them: red diffuse, meaningful alpha, on the boot/tail.
+            double[] tint;
+            if (m.Textures != null && m.Textures.TryGetValue(p.Texture ?? "", out tint) && tint[3] > 0.14
+                && tint[0] > 0.2 && tint[0] > tint[1] * 1.6 && tint[0] > tint[2] * 1.6
+                && (p.Rigid == "bone:boot" || Has(bone, "tail|rear|brake|indicator|reverse"))) return "lens";
             if (sh.StartsWith("vehicle_paint") || sh == "vehicle_shuts")
             {
                 double[] c;
@@ -85,6 +97,10 @@ namespace Czft
                 if (textured && m.Textures != null && m.Textures.TryGetValue(p.Texture ?? "", out c) && 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2] < 0.22) return "trim";
                 return door ? "paintdoor" : "paint";
             }
+            // Some add-on cabins use vehicle_mesh with a generic/black texture instead of an
+            // interior shader. Keep those inner shells in the donor cabin, where they cannot show
+            // through the body panels as dark fragments.
+            if (bone.StartsWith("interior", StringComparison.Ordinal)) return "interior";
             // Several add-on cars put the clear front-lamp cover on a plain mesh shader rather than
             // vehicle_vehglass. Keep those faces with the donor's lamp housing so they do not become
             // generic black trim.

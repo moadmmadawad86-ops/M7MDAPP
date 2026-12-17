@@ -212,8 +212,8 @@ namespace Czft
         const string Mech = @"chassis|subframe|engine|link_|shock|fuel|axle|exhaust|hub|wishbone|strut|spring|diff|driveshaft|transmission|suspension";
         const string Interior = @"^(interior|steering.*|dash.*|gas|brake|clutch|shifter.*|sunvisor.*|mirror_mount|handbrake|gear.*)$";
         static readonly Dictionary<string, int> Caps = new Dictionary<string, int> {
-            { "paint", 50000 }, { "paintdoor", 45000 }, { "trim", 45000 }, { "interior", 45000 }, { "seats", 25000 }, { "doorinner", 30000 },
-            { "glass", 8000 }, { "lens", 12000 }, { "lightinner", 8000 }, { "emissive", 3000 } };
+            { "paint", 100000 }, { "paintdoor", 95000 }, { "trim", 45000 }, { "interior", 45000 }, { "seats", 25000 }, { "doorinner", 30000 },
+            { "glass", 8000 }, { "lens", 12000 }, { "lightinner", 8000 }, { "emissive", 3000 }, { "chrome", 10000 } };
 
         static int Count(PartInfo p, string rx) { return p.BoneCount.Where(b => Regex.IsMatch(b.Key, rx)).Sum(b => b.Value); }
         static double Share(PartInfo p, string rx)
@@ -248,8 +248,15 @@ namespace Czft
             r["paint"] = paint != null ? paint.Part : Largest(gen, p => Count(p, body));
             PartInfo trim = by.ContainsKey("1.1") && IsGeneric(by["1.1"].Hash) ? by["1.1"] : null;
             r["trim"] = trim != null ? trim.Part : r["paint"];
+            // A small non-generic slot carried only by the exterior door bones is the donor's
+            // bright trim material. Use it for imported chrome; if a donor has no such slot, use trim.
+            PartInfo chrome = parts.Where(p => p.Hash != "4aa38282" && p.Hash != "476ac73a" && p.Skinned
+                && Share(p, @"^door_[dp]side_[fr]$") > 0.75
+                && Share(p, @"^(seat_|doorcard_|window_|interior|bodyshell|chassis)") < 0.05
+                && p.Tris <= 3000).OrderByDescending(p => p.Tris).FirstOrDefault();
+            r["chrome"] = chrome != null ? chrome.Part : r["trim"];
             if (r["paint"] == null) throw new Failure("سيارة اللعبة هذي ما فيها قطعة هيكل أقدر أركب عليها: اختر سيارة ثانية");
-            var used = new HashSet<string> { r["paint"], r["trim"] };
+            var used = new HashSet<string> { r["paint"], r["trim"], r["chrome"] };
             var keepSet = new HashSet<string>(parts.Where(p => p.Hash == "4d2b05e7").Select(p => p.Part));
             foreach (var p in gen)
                 if (!used.Contains(p.Part) && Share(p, Mech) > 0.35 && p.Tris > 5000) keepSet.Add(p.Part);
@@ -264,7 +271,7 @@ namespace Czft
             {
                 int now;
                 budget.TryGetValue(kv.Value, out now);
-                budget[kv.Value] = Math.Min(55000, Math.Max(now, Caps[kv.Key]));
+                budget[kv.Value] = Math.Min(110000, Math.Max(now, Caps[kv.Key]));
             }
             roles = r;
             keep = keepSet.OrderBy(k => k, StringComparer.Ordinal).ToList();
@@ -352,7 +359,7 @@ namespace Czft
 
         static readonly Dictionary<string, Color> RoleColour = new Dictionary<string, Color> {
             { "paint", Color.FromArgb(226, 88, 34) }, { "paintdoor", Color.FromArgb(226, 88, 34) }, { "trim", Color.FromArgb(52, 53, 60) },
-            { "glass", Color.FromArgb(150, 150, 215, 250) }, { "lens", Color.FromArgb(255, 242, 77) }, { "lightinner", Color.FromArgb(245, 245, 245) },
+            { "glass", Color.FromArgb(150, 150, 215, 250) }, { "lens", Color.FromArgb(255, 242, 77) }, { "lightinner", Color.FromArgb(245, 245, 245) }, { "chrome", Color.FromArgb(215, 220, 228) },
             { "emissive", Color.FromArgb(255, 51, 51) }, { "seats", Color.FromArgb(128, 77, 153) }, { "interior", Color.FromArgb(217, 191, 115) },
             { "doorinner", Color.FromArgb(217, 191, 115) } };
 
@@ -517,7 +524,7 @@ namespace Czft
 
         static readonly Dictionary<string, string> RoleName = new Dictionary<string, string> {
             { "paint", "الهيكل" }, { "paintdoor", "الأبواب" }, { "trim", "البلاستيك والإكسسوارات" }, { "interior", "الداخلية" }, { "seats", "الكراسي" },
-            { "doorinner", "بطانة الأبواب" }, { "glass", "الزجاج" }, { "lens", "الأنوار" }, { "lightinner", "الأنوار" }, { "emissive", "الأنوار" } };
+            { "doorinner", "بطانة الأبواب" }, { "glass", "الزجاج" }, { "lens", "الأنوار" }, { "lightinner", "الأنوار" }, { "emissive", "الأنوار" }, { "chrome", "الكروم" } };
         static readonly Dictionary<string, string> PanelName = new Dictionary<string, string> {
             { "door_dside_f", "باب السواق" }, { "door_pside_f", "باب الراكب" }, { "door_dside_r", "الباب الخلفي جهة السواق" },
             { "door_pside_r", "الباب الخلفي جهة الراكب" }, { "bonnet", "الكبوت" }, { "boot", "الشنطة" }, { "door", "الأبواب" } };
