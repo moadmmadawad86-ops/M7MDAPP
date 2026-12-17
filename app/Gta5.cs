@@ -433,14 +433,18 @@ namespace Czft
                         vbone[v] = bi < names.Count ? bi : -1;
                     }
                     bool nrm = off[3] >= 0 && type[3] == 6;
-                    // triangles by the bone of their first vertex
+                    // A GTA V triangle can reference vertices assigned to different bones. Pick the
+                    // majority bone for the triangle; using only its first vertex sent mixed triangles
+                    // to the wrong moving part and could stretch panels across the body.
                     var groups = new Dictionary<int, List<int>>();
                     for (int t = 0; t + 2 < ic; t += 3)
                     {
                         int a = r.U16(ip + t * 2), b = r.U16(ip + t * 2 + 2), c = r.U16(ip + t * 2 + 4);
                         if (a >= vc || b >= vc || c >= vc || a == b || b == c || a == c) continue;
+                        int ba = vbone[a], bb = vbone[b], bc = vbone[c];
+                        int triBone = ba == bb || ba == bc ? ba : bb == bc ? bb : ba;
                         List<int> l;
-                        if (!groups.TryGetValue(vbone[a], out l)) groups[vbone[a]] = l = new List<int>();
+                        if (!groups.TryGetValue(triBone, out l)) groups[triBone] = l = new List<int>();
                         l.Add(a); l.Add(b); l.Add(c);
                     }
                     foreach (var kv in groups)
